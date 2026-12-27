@@ -1,93 +1,144 @@
 # koyori-tts-pico-for-msx
 
-MSX-BASICから `CALL SAY("...")` で日本語を喋らせる、16KBのROMカートリッジです。
+MSX-BASICの拡張命令 `CALL SAY` により日本語音声を合成する、16KB ROMカートリッジの実装である。
 
-[Koyori-TTS Pico](https://koyori.yosbase.dev/pico/) の**996バイトの音声モデル**をMSX（Z80 3.58MHz）で動かします。
-録音は入っていません。ニューラルネットの推論から波形の生成まで、すべてZ80アセンブラで行います。
+[Koyori-TTS Pico](https://koyori.yosbase.dev/pico/) の音声モデル（KYR4形式、996バイト）を使用し、テキスト解析、ニューラルネットワーク推論、波形合成、PSGによるPCM再生の全処理をZ80アセンブリ言語で実装した。録音音声は含まない。
 
-> **非公式の移植版です。** Koyori-TTSの作者による公認・保証はありません。
+> [!NOTE]
+> 本リポジトリは非公式の移植版であり、Koyori-TTSの作者による公認および保証はない。
 
-## ▶ すぐ試す
+## 目次
 
-### [WebMSXで起動する](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori.rom&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori.dsk)
+1. [仕様](#1-仕様)
+2. [エミュレータでの実行](#2-エミュレータでの実行)
+3. [CALL SAY 命令](#3-call-say-命令)
+4. [処理方式](#4-処理方式)
+5. [制限事項](#5-制限事項)
+6. [ビルド](#6-ビルド)
+7. [ライセンス](#7-ライセンス)
 
-インストールは不要です。ブラウザー上のMSXエミュレータが、ROMとデモディスクを読み込んで起動します。
+## 1. 仕様
 
-1. メニューが出たら画面をクリックし、`1` とEnterを押す
-2. `Thinking...` のまま20秒ほど待つと喋る（2.5秒の発話に約21秒の計算が必要です）
-3. `4` を選ぶと、ローマ字で好きな文を喋らせられる
+| 項目 | 内容 |
+|---|---|
+| 形式 | 16KB ROMカートリッジ（4000h–7FFFh、マッパーなし） |
+| 対象CPU | Z80A 3.58MHz |
+| 音声出力 | 内蔵PSG、3チャンネルの音量制御によるPCM再生 |
+| 標本化周波数 | 合成 約8.0kHz、出力 約16kHz（中点補間） |
+| 音声モデル | Koyori-TTS Pico / F_Color、4bit量子化、重みとバイアス計1,944個 |
+| 音声バッファ | 4bit ADPCM、約4KB/秒 |
+| 計算時間 | 発話長の約9倍（例: 発話2.5秒に対し21.5秒） |
+| 使用RAM | D000h–D96Fh、およびBASICの配列領域の末尾からCFFFhまでの空き領域（命令の実行中のみ） |
+| 動作確認環境 | WebMSX 6.0.8（MSX2+） |
 
-うまく起動しないときは、[koyori.rom](dist/koyori.rom) と [koyori.dsk](dist/koyori.dsk) をダウンロードし、[WebMSX](https://webmsx.org/) の画面へドラッグ&ドロップしてください。
+## 2. エミュレータでの実行
 
-## 仕組み
+次のリンクは、ブラウザー上で動作するMSXエミュレータWebMSXを起動し、ROMとデモディスクを読み込む。インストールは不要である。
 
-![処理の流れ](docs/img/pipeline.svg)
+**[WebMSXで実行する](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori.rom&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori.dsk)**
 
-掛け算命令もPCM音源もないMSXで、どう計算を減らし、どう音にするか。
-**[アルゴリズムの工夫を図で解説しています](docs/algorithm.md)**。
+1. メニューの表示後、エミュレータの画面をクリックして入力を有効にする。
+2. 番号を入力し、Enterキーを押す。`1`〜`3` は例文、`4` は任意の文の入力である。
+3. `Thinking...` の表示中は合成処理を行っている。処理の完了後に音声が再生される。例文1の処理時間は約21秒である。
 
-- 4bitの重みを使い、掛け算を16要素の表引きに置き換える
-- 対数で計算し、余弦変換の掛け算を足し算にする
-- FFTの代わりに、声帯パルス1回分の響きを重ねる
-- PSGの3つの音量を組み合わせ、書き込み途中の雑音まで考えて波形を出す
+リンクから起動できない場合は、[koyori.rom](dist/koyori.rom) と [koyori.dsk](dist/koyori.dsk) をダウンロードし、[WebMSX](https://webmsx.org/) の画面へドラッグ&ドロップする。
 
-## BASICから使う
+## 3. CALL SAY 命令
+
+### 3.1 書式
+
+```basic
+CALL SAY(<文字列式>)
+```
+
+使用例を示す。
 
 ```basic
 CALL SAY("konnichiwa, koyori pi^ko desu.")
 A$="ashita, a^me ga fu^ru no?":CALL SAY(A$)
 ```
 
-| 書き方 | 意味 |
+### 3.2 入力表記
+
+| 表記 | 解釈 |
 |---|---|
-| ローマ字 | ヘボン式・訓令式。`-` でのばす、子音の重なりで「っ」、`n'` で「ん」 |
-| MSXのかな | ひらがな・カタカナ（日本語MSXのキーボード、または `CHR$`。例は [KANA.BAS](basic/KANA.BAS)） |
-| `^` | 直前の音にアクセントの山（元サイトの `↓`）。ひと区切りに1回 |
-| 空白 `/` `\|` | 間を空けない区切り |
-| `,` `.` `!` `?` 、 。 | 間。`?` は疑問文 |
+| ローマ字 | ヘボン式および訓令式。`-` は長音、同一子音の連続は促音、`n'` は撥音 |
+| かな | MSXの文字コードによるひらがな、カタカナ（例: [KANA.BAS](basic/KANA.BAS)） |
+| `^` | 直前のモーラをアクセント核とする。1アクセント句に1個 |
+| 空白 `/` `\|` | アクセント句の境界（休止なし） |
+| `,` `.` `!` `、` `。` | 休止 |
+| `?` | 休止。直前の句を疑問文とする |
 
-- 助詞は発音どおりに書きます（「は」→ `wa`）。漢字・数字は読めません。
-- CTRL+STOPで計算を中断できます（再生中は不可）。
-- 読めない文字や長すぎる文（約250音素超）は `Illegal function call`、空きメモリ不足は `Out of memory` になります。
-- 長い文は無音の位置で区切り、計算と再生を繰り返します。
-- 実行中だけ、D000h〜D96Fhと、BASICの変数領域の後ろからCFFFhまでの空き領域を使います。機械語用に確保した領域と重ねないでください。
+`^` は、元の実装における記号 `↓` に対応する。入力は発音表記とし、助詞「は」は `wa` と記述する。漢字と数字には対応しない。
 
-## 制限
+### 3.3 動作
 
-- 再生のタイミングはZ80 3.58MHz専用です。turbo RのR800モードや、高速化した状態では音程が変わります。
-- 確認したのはWebMSX 6.0.8（MSX2+）だけです。MSX1や実機では未確認です。動作報告を歓迎します。
+- 合成はフレーム（16ms）単位で行い、結果を音声バッファに蓄積した後に再生する。
+- 音声バッファに収まらない文は休止位置で分割し、合成と再生を繰り返す。
+- 合成中はCTRL+STOPにより処理を中断できる。再生中は割り込みを禁止するため、中断できない。
 
-## ビルド
+### 3.4 エラー
 
-Node.jsだけで作れます。アセンブラも `tools/` に含まれています。
+| エラー | 発生条件 |
+|---|---|
+| `Syntax error` | 括弧がない |
+| `Type mismatch` | 引数が文字列ではない |
+| `Illegal function call` | 解釈できない文字を含む、または音素数が上限（休止を含めて250）を超える |
+| `Out of memory` | 空き領域が不足している |
+
+## 4. 処理方式
+
+![処理構成](docs/img/pipeline.svg)
+
+主な手法は次のとおりである。詳細は [アルゴリズム解説](docs/algorithm.md) に示す。
+
+| 処理 | 手法 |
+|---|---|
+| 推論 | 4bit重みとの積を入力値ごとに16要素の表とし、乗算を表引きに置き換える |
+| 波形合成 | FFTの代わりに、パルス応答の重畳加算を用いる |
+| 余弦変換 | 振幅を対数で表現し、乗算を加算と指数表の参照に置き換える |
+| 再生 | 3チャンネルの音量の組合せで256段階を近似し、更新途中の過渡誤差を抑える組合せを選ぶ |
+
+## 5. 制限事項
+
+- 再生周期は命令の実行クロック数により決まる。Z80 3.58MHz以外の動作条件（MSX turbo RのR800モード、高速化改造機など）では、音高と話速が変化する。
+- MSX1および実機での動作は確認していない。
+- D000h–D96Fhを機械語プログラムなどで使用している場合、その内容は破壊される。
+- 再生中は割り込みを禁止するため、BASICの `TIME` は進まない。
+
+## 6. ビルド
+
+必要なソフトウェアはNode.jsのみである。アセンブラは `tools/` に含まれる。
 
 ```
-node tools/build.mjs                                # dist/ にROMとディスクを作る
-node tools/simulate.mjs "konnichiwa" dist/out.wav   # シミュレータで合成してWAVにする
-node tools/figures.mjs                              # 解説の図を作り直す
+node tools/build.mjs                                # dist/ にROMとディスクイメージを生成
+node tools/simulate.mjs "konnichiwa" dist/out.wav   # シミュレータで合成し、WAVファイルに出力
+node tools/figures.mjs                              # 解説用の図を生成
 ```
 
 | ファイル | 内容 |
 |---|---|
-| `src/koyori.asm` | CALL文の処理と全体の流れ |
-| `src/parse.asm` | ローマ字・かなの解析 |
-| `src/net.asm` | ニューラルネットの推論 |
-| `src/voice.asm` | 発声器 |
-| `src/pcm.asm` | ADPCMとPSG再生 |
-| `src/tables.asm` | モデルと数表（`tools/gentab.mjs` が生成） |
+| `src/koyori.asm` | ROMヘッダー、CALL文の処理、合成の主ループ |
+| `src/parse.asm` | ローマ字、かなの解析 |
+| `src/net.asm` | ニューラルネットワーク推論 |
+| `src/voice.asm` | 波形合成 |
+| `src/pcm.asm` | ADPCM符号化、PSG再生 |
+| `src/tables.asm` | モデルの重みと数表（`tools/gentab.mjs` により生成） |
+| `tools/z80asm.mjs`、`tools/z80sim.mjs` | Z80アセンブラ、シミュレータ |
+| `basic/` | デモプログラム |
 
-## ライセンス
+## 7. ライセンス
 
-**対象によって条件が違います。** 詳しくは [LICENSE.md](LICENSE.md) を読んでください。
+適用される条件は対象ごとに異なる。詳細は [LICENSE.md](LICENSE.md) に示す。
 
 | 対象 | 条件 |
 |---|---|
 | コード | [Apache License 2.0](licenses/LICENSE)（[NOTICE](NOTICE)） |
-| 音声モデルと、ROM内のモデル由来データ | [Koyori Model License 2.0](licenses/LICENSE-model.md) + [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
-| 生成した音声（話者 Koyori） | [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
-| 解説文と図 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) |
+| 音声モデル、ROM内のモデル由来データ | [Koyori Model License 2.0](licenses/LICENSE-model.md) および [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
+| 生成音声（話者 Koyori） | [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
+| 文書、図 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) |
 
-- ROMを再配布するときは、`LICENSE.md`、`NOTICE`、`licenses/` を必ず添付してください。
-- 生成音声を素材集や学習用データとして配布すること、声質を第三者に再提供すること、なりすましは禁止されています。
+- ROMを再配布する場合は、`LICENSE.md`、`NOTICE`、`licenses/` を添付しなければならない。
+- 生成音声の素材集または学習用データとしての配布、声質の第三者への再提供、なりすましは禁止されている。
 
 Voice by Koyori-TTS (Koyori)
