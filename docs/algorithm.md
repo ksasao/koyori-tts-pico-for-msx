@@ -31,7 +31,7 @@
 
 重みは4bitで量子化されており、取り得る値は −8 から 7 の16通りです。入力 $x_j$ に対する積の表
 
-$$T_j[k] = (k-8)\,x_j \qquad (k = 0, \dots, 15)$$
+$$T_j[k] = (k-8)x_j \qquad (k = 0, \dots, 15)$$
 
 を先に作成すると、積和 $y_i = \sum_j w_{ij} x_j$ は、表の参照と16bit加算だけで計算できます。隣接する要素の差は $x_j$ なので、表は初期値の計算と15回の加算で作成できます。
 
@@ -80,7 +80,7 @@ $$h[m] = \sum_{k=1}^{32} A_k \cos\frac{\pi k m}{64}$$
 
 振幅を対数で保持し、積を次のように計算します。
 
-$$A_k \cos\theta = \mathrm{sgn}(\cos\theta)\cdot 2^{\,\log_2 A_k + \log_2|\cos\theta|}$$
+$$A_k \cos\theta = \mathrm{sgn}(\cos\theta)\cdot 2^{\log_2 A_k + \log_2|\cos\theta|}$$
 
 対数の単位は1/16オクターブとし、値を8bitで表現します。これにより、乗算1回は8bit加算1回と指数表の参照1回に置き換わります。余弦の符号は、正負2種類の指数表の選択により反映します。
 
@@ -98,7 +98,7 @@ $$A_k \cos\theta = \mathrm{sgn}(\cos\theta)\cdot 2^{\,\log_2 A_k + \log_2|\cos\t
 
 符号は符号ビット1bitと大きさ $m$ の3bitからなります。状態 $s$ は16段階で、差分 $\Delta$ と次の状態 $s'$ は次式で決まります。
 
-$$\Delta = \pm\frac{2m+1}{4}\cdot 0.7\cdot 1.25^{\,s}, \qquad s' = s + a[m], \qquad a = (-1, 0, 0, 0, 1, 1, 2, 3)$$
+$$\Delta = \pm\frac{2m+1}{4}\cdot 0.7\cdot 1.25^{s}, \qquad s' = s + a[m], \qquad a = (-1, 0, 0, 0, 1, 1, 2, 3)$$
 
 ただし、 $\Delta$ は整数に丸め、 $s'$ は0から15の範囲に制限します。
 
