@@ -1,0 +1,7 @@
+10 ' MSX kana codes (Japanese MSX can type kana directly)
+20 A$="":READ C:IF C=0 THEN 40
+30 A$=A$+CHR$(C):READ C:IF C>0 THEN 30
+40 PRINT "Thinking...":CALL SAY(A$)
+50 DATA 186,221,198,193,220,164
+60 DATA 186,214,216,32,203,223,94,186
+70 DATA 195,222,189,161,0
