@@ -67,4 +67,46 @@ SCREEN 1.5（文字単位の画面のまま、文字を1行ごとに塗り分け
 - **音**: 曲はSCC 3〜5、効果音はPSG Aを使います。声が出ている間は曲の音量を下げます。
 - **声**: ビルド時に計算したデータをディスクからVRAMへ読み込むため、起動時に合成を待ちません。
 
-地形、絵、曲、効果音、セリフは `tools/gentab-game.mjs` にあります。絵と曲はこのゲームのために作成しました。
+### 5.1 ソースコード
+
+| ファイル | 内容 |
+|---|---|
+| [src/game.asm](../src/game.asm) | ゲーム本体 |
+| [src/game-data.asm](../src/game-data.asm) | 曲、効果音、字幕など（自動生成） |
+| [src/game-gfx.asm](../src/game-gfx.asm) | 文字とスプライトの絵（自動生成） |
+| [src/game-map.asm](../src/game-map.asm) | 地形（自動生成） |
+| [tools/gentab-game.mjs](../tools/gentab-game.mjs) | 自動生成の元データ。地形、絵、曲、効果音、セリフを変更する場合はこのファイルを編集します |
+| [tools/build-game.mjs](../tools/build-game.mjs) | アセンブル、セリフの計算、ディスクイメージの作成 |
+| [basic-game/AUTOEXEC.BAS](../basic-game/AUTOEXEC.BAS) | 起動用のBASICプログラム |
+
+絵と曲はこのゲームのために作成しました。
+
+`game.asm` の主な処理は次のとおりです。
+
+| ラベル | 処理 |
+|---|---|
+| `LOOP` | 主ループ（1/30秒ごと） |
+| `SETUP` | 画面、絵、割り込みの準備 |
+| `RENDER` | 横スクロールの描画 |
+| `FRAME` | 時間待ち |
+| `KEYS`、`PILOT` | キー入力、お手本プレイの自動操作 |
+| `TILEAT`、`SOLID` | 地形の判定 |
+| `PLAYER` | 主人公の動き |
+| `EVENTS` | 通過した場所で起きる処理 |
+| `SPAWN`、`ENEMYS` | 敵の出現と動き |
+| `PUTSPR` | スプライトの表示 |
+| `SAY`、`SAYLOW` | 声の再生。`SAYLOW` は再生中の声に割り込みません |
+| `MUSIC` | 曲と効果音（1/60秒ごと） |
+| `STUBS` | SCCへの書き込み（D800hに写して実行） |
+
+声の合成と再生はゲームではなくROM側の処理です。計算は [src/scc-make.asm](../src/scc-make.asm)、割り込み再生は [src/scc-play.asm](../src/scc-play.asm) にあります。
+
+### 5.2 ビルド
+
+次の順に実行すると、`dist/koyori-game.dsk` が生成されます。
+
+```
+node tools/build.mjs
+node tools/build-scc.mjs
+node tools/build-game.mjs
+```

@@ -141,7 +141,8 @@ node tools/figures.mjs                              # 解説用の図を生成
 | `src/tables.asm` | モデルの重みと数表（`tools/gentab.mjs` により生成） |
 | `tools/z80asm.mjs`、`tools/z80sim.mjs` | Z80アセンブラ、シミュレータ |
 | `src/koyori-scc.asm`、`src/scc-make.asm`、`src/scc-play.asm` | SCC版の命令処理、波形の計算、割り込み再生 |
-| `src/game.asm` | ゲーム本体 |
+| `src/game.asm` | ゲーム本体（[処理の一覧](docs/scc.md#51-ソースコード)） |
+| `src/game-data.asm`、`src/game-gfx.asm`、`src/game-map.asm` | ゲームの曲、絵、地形（`tools/gentab-game.mjs` により生成） |
 | `basic/`、`basic-scc/`、`basic-game/` | デモプログラム |
 
 ## 7. ライセンス
