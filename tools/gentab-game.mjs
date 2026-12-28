@@ -2,17 +2,6 @@
 // ゲームのデータ (地形、文字とスプライトの絵、曲、効果音) を src/game-data.asm にまとめる。絵と曲はこのゲームのために作ったもの
 import fs from 'node:fs';
 const U=f=>new URL('../'+f,import.meta.url),L=(n,f)=>Array.from({length:n},(_,i)=>f(i));
-export const LINES=[ // 番号, 読み, 字幕
- [1,'こよりの ぼ^うけん。はじまるよ。','KOYORI NO BOUKEN. HAJIMARU YO!'],
- [2,'い^っしょに がんばろ^う。','ISSHO NI GANBAROU!'],
- [3,'や^った。','YATTA!'],
- [4,'いた^い。','ITAI!'],
- [5,'お^ちちゃった。','OCHICHATTA...'],
- [6,'コ^インが いっぱい。うれし^いな。','KOIN GA IPPAI. URESHII NA!'],
- [7,'は^んぶんまで きたよ。','HANBUN MADE KITA YO!'],
- [8,'ゴ^ールです。おめでと^う ございま^す。','GOAL DESU. OMEDETOU GOZAIMASU!'],
- [9,'ざんね^ん。もう いちど やってみよ^う。','ZANNEN. MOU ICHIDO YATTE MIYOU.'],
- [10,'スペ^ースキーを おしてね。','SUPEESU KII O OSHITE NE.']];
 // ---- 地形: 256列 x 16行。行13が地面 ----
 function level(){const m=L(16,()=>Array(256).fill(0)),E=[];const put=(x,y,s)=>[...s].forEach((c,i)=>{m[y][x+i]=+('0123456789ab'.indexOf(c))});
  for(let x=0;x<256;x++){m[13][x]=1;m[14][x]=m[15][x]=2}
@@ -78,7 +67,6 @@ export function generateGame(){
  db('BGM1',mml(lead,7));db('BGM2',mml(chord(prog),7));db('BGM3',mml(bass(prog),7));
  db('WAV1',wave(1,.45,.3,.12,.1));db('WAV2',wave(1,.2,.35,0,.12,0,.05));
  for(const k in SFX)db('SE'+k.toUpperCase(),[...SFX[k].flatMap(([p,v])=>[p&255,p>>8,Math.max(0,v-2)]),255,255]);
- o.push('CAPTAB:');for(const [n] of LINES)o.push(` dw CAP${n}`);for(const [n,,c] of LINES){if(c.length>32)throw Error(c);o.push(`CAP${n}: db "${c}",0`)}
  const g=['; tools/gentab-game.mjs で生成'],o2=o.splice(0);const push=(n,a)=>db(n,a);
  push('GPAT',t.pat);push('GCOL',t.col);
  const P=[RUN1,RUN2,JUMP].map(shift),S=[];for(const a of [...P,...P.map(flip)])S.push(...spr(a,'W'),...spr(a,'RK'));for(const a of [SL1,SL2,BD1,BD2,POW])S.push(...spr(a,'G'));push('GSPR',S);push('GSYM',[...HEART,...COIN]);

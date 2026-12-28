@@ -6,7 +6,7 @@
 |---|---|
 | コード: `src/` (`tables.asm`、`tables-scc.asm` を除く)、`tools/`、`basic/`、`basic-scc/`、`basic-game/`、ROM・ディスク内のプログラム部分 | [Apache License 2.0](licenses/LICENSE) と [NOTICE](NOTICE) |
 | 音声モデル: `model/koyori_kyr4.bin`、`src/tables.asm`、`src/tables-scc.asm`、`dist/koyori.rom`、`dist/koyori-scc.rom` に含まれるモデル由来のデータ | [Koyori Model License 2.0](licenses/LICENSE-model.md) と [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
-| このROMで生成した音声 (`dist/koyori-game.dsk` のセリフのデータを含む) | [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
+| このROMで生成した音声 | [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
 | 文書 `README.md`、`docs/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) (ksasao) |
 | `licenses/` 内の文書 | 各文書の権利者による。元の配布物からそのまま転載 |
 

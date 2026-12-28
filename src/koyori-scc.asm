@@ -40,6 +40,7 @@ NZ      equ AREA+22             ; 雑音: 上位=番号 下位=音量
 SAVSP   equ AREA+23
 KYSLOT  equ AREA+42             ; このROMのスロット番号
 SCCEN   equ AREA+43             ; 他で使うSCCチャンネル (988Fhのbit2-4)。BGM側が書く
+PROG    equ AREA+44             ; KYMAKEの進捗バー (16文字) を描くVRAMの番地。0なら描かない
 SLOT2   equ AREA+25             ; ページ2に出すスロット (主スロット選択のbit4-5)
 VPAG    equ AREA+26             ; 保存領域の先頭ページ
 VEND    equ AREA+28             ; 末尾ページ+1
@@ -313,6 +314,9 @@ OPEN:   push af
         ld (KYSLOT),a
         xor a
         ld (SCCEN),a
+        ld h,a
+        ld l,a
+        ld (PROG),hl
         di
         call SCCON              ; 拡張スロットの副スロットを一度合わせておく
         call SCCOFF
@@ -571,6 +575,8 @@ MAKE:   ld (SPTR),hl
         ret z
         xor a                   ; 音素長の予測
 .d:     ld (PIDX),a
+        ld de,0003h             ; バーの最初の3文字分
+        call PRGBAR
         call SETPH
         ld a,32
         ld (PHS),a
@@ -699,6 +705,8 @@ MAKE:   ld (SPTR),hl
         ld (POS),hl
         jp .f
 .end:   ; 無音で終える
+        ld de,1000h
+        call PRGBAR
         ld b,3
 .e1:    push bc
         call SILENT
@@ -774,10 +782,54 @@ CP48:   ld bc,48
         ldir
         ret
 NEWPH:  ld (PIDX),a
+        ld de,030Dh             ; 残りの13文字分
+        call PRGBAR
         xor a
         ld (PRVOK),a
         ld (SKIPF),a
         jp SETPH
+; 進捗バー: 左から D + E*(PIDX)/(NPH) 文字を「=」にする (A保存)
+PRGBAR: push af
+        ld hl,(PROG)
+        ld a,h
+        or l
+        jr z,.x
+        push de
+        ld a,(PIDX)
+        ld c,a
+        ld b,0
+        ld h,b
+        ld l,b
+        ld a,e
+        or a
+        jr z,.z
+.m:     add hl,bc
+        dec a
+        jr nz,.m
+.z:     ld a,(NPH)
+        ld c,a
+        call DIV8
+        pop de
+        ld a,l
+        add a,d
+        jr z,.x
+        ld b,a
+        call VREST
+        ld hl,(PROG)
+        di
+        ld a,l
+        out (99h),a
+        ld a,h
+        or 40h
+        out (99h),a
+        ei
+.w:     ld a,"="
+        out (98h),a
+        nop
+        nop
+        djnz .w
+.x:     pop af
+        ret
 ; HL / C -> HL, 余り A
 DIV8:   xor a
         ld b,16

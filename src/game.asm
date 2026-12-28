@@ -23,7 +23,9 @@ MAP     equ 0A000h              ; 使う地形。1行256バイト x16 (読み込
 TOPY    equ 24                  ; 地形の上端 (画面のy)
 
         org 8C00h
-START:  ld (OLDSP),sp
+START:  jp BEGIN                ; 8C00h: ゲームを始める
+        jp SETCAP               ; 8C03h: BASICの USR(文字列) で字幕を1番から順に渡す
+BEGIN:  ld (OLDSP),sp
         call SETUP
 TITLE:  call VCLS
         call SETLV
@@ -1216,17 +1218,11 @@ SAY:    push ix
         djnz .c
         pop af
         push af
-        dec a
-        add a,a
-        ld hl,CAPTAB
-        add a,l
-        ld l,a
-        jr nc,.h
-        inc h
-.h:     ld e,(hl)
-        inc hl
-        ld d,(hl)
-        ex de,hl
+        ld hl,CAPS-33           ; 番号 x33
+        ld de,33
+        ld b,a
+.h:     add hl,de
+        djnz .h
         push hl                 ; 中央にそろえる
         ld b,0
 .n:     ld a,(hl)
@@ -1250,6 +1246,54 @@ SAY:    push ix
         call KYCALL
         ei
         pop ix
+        ret
+
+; A=3 (文字列) DE=文字列の (長さ,番地)。字幕は32文字まで。文字の形がない20h-7Fh以外は空白にする
+SETCAP: cp 3
+        ret nz
+        push hl
+        push de
+        push bc
+        push af
+        ld a,(CAPN)
+        cp 10
+        jr nc,.x
+        inc a
+        ld (CAPN),a
+        ex de,hl
+        ld b,(hl)
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        ld de,(CAPP)
+        ld a,b
+        or a
+        jr z,.e
+        cp 33
+        jr c,.l
+        ld b,32
+.l:     ld a,(hl)
+        inc hl
+        cp 32
+        jr c,.s
+        cp 128
+        jr c,.o
+.s:     ld a,32
+.o:     ld (de),a
+        inc de
+        djnz .l
+.e:     xor a
+        ld (de),a
+        ld hl,(CAPP)
+        ld de,33
+        add hl,de
+        ld (CAPP),hl
+.x:     pop af
+        pop bc
+        pop de
+        pop hl
         ret
 
 ; ------------------------------------------------------ 曲と効果音 (1/60秒ごと)
@@ -1458,6 +1502,9 @@ COVER:  db " GAME OVER ",0
 CGOAL:  db "  GOAL!!  ",0
 CSCORE: db "SCORE ",0
 OHOOK:  ds 5
+CAPN:   db 0                    ; 受け取った字幕の数
+CAPP:   dw CAPS
+CAPS:   ds 330                  ; 字幕 (32文字+0) x10
 OLDSP:  dw 0
 LASTJ:  dw 0
 FSTEP:  dw 2

@@ -49,7 +49,7 @@ MSX-BASICの拡張命令 `CALL SAY` により日本語音声を合成する、16
 
 SCC版は、セリフを事前に計算してVRAMに保存し、割り込みで再生します。命令の一覧と方式は [SCC版とゲームの解説](docs/scc.md) に示します。
 
-- **[横スクロールアクション KOYORI RUNNER](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.rom&ROM_FORMAT=KonamiSCC&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-game.dsk)**: カーソルキーで移動、スペースキーでジャンプ、ESCキーで終了します。約10秒待つとお手本プレイが始まります。
+- **[横スクロールアクション KOYORI RUNNER](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.rom&ROM_FORMAT=KonamiSCC&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-game.dsk)**: カーソルキーで移動、スペースキーでジャンプ、ESCキーで終了します。約10秒待つとお手本プレイが始まります。起動時にセリフを計算するため、始まるまで約110秒かかります。[セリフはBASICで変更できます](docs/scc.md#51-セリフの変更)。
 - **[BASICのデモ](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.rom&ROM_FORMAT=KonamiSCC&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.dsk)**: 最初に3つのセリフを計算します（約40秒）。
 
 > [!IMPORTANT]
@@ -141,7 +141,7 @@ node tools/figures.mjs                              # 解説用の図を生成
 | `src/tables.asm` | モデルの重みと数表（`tools/gentab.mjs` により生成） |
 | `tools/z80asm.mjs`、`tools/z80sim.mjs` | Z80アセンブラ、シミュレータ |
 | `src/koyori-scc.asm`、`src/scc-make.asm`、`src/scc-play.asm` | SCC版の命令処理、波形の計算、割り込み再生 |
-| `src/game.asm` | ゲーム本体（[処理の一覧](docs/scc.md#51-ソースコード)） |
+| `src/game.asm` | ゲーム本体（[処理の一覧](docs/scc.md#52-ソースコード)） |
 | `src/game-data.asm`、`src/game-gfx.asm`、`src/game-map.asm` | ゲームの曲、絵、地形（`tools/gentab-game.mjs` により生成） |
 | `basic/`、`basic-scc/`、`basic-game/` | デモプログラム |
 
