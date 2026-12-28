@@ -4,15 +4,15 @@
 
 | 対象 | 条件 |
 |---|---|
-| コード: `src/` (`tables.asm` を除く)、`tools/`、`basic/`、ROM・ディスク内のプログラム部分 | [Apache License 2.0](licenses/LICENSE) と [NOTICE](NOTICE) |
-| 音声モデル: `model/koyori_kyr4.bin`、`src/tables.asm` と `dist/koyori.rom` に含まれるモデル由来のデータ | [Koyori Model License 2.0](licenses/LICENSE-model.md) と [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
-| このROMで生成した音声 | [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
+| コード: `src/` (`tables.asm`、`tables-scc.asm` を除く)、`tools/`、`basic/`、`basic-scc/`、`basic-game/`、ROM・ディスク内のプログラム部分 | [Apache License 2.0](licenses/LICENSE) と [NOTICE](NOTICE) |
+| 音声モデル: `model/koyori_kyr4.bin`、`src/tables.asm`、`src/tables-scc.asm`、`dist/koyori.rom`、`dist/koyori-scc.rom` に含まれるモデル由来のデータ | [Koyori Model License 2.0](licenses/LICENSE-model.md) と [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
+| このROMで生成した音声 (`dist/koyori-game.dsk` のセリフのデータを含む) | [Koyori Voice Terms 1.0](licenses/speakers/koyori/NOTICE.md) |
 | 文書 `README.md`、`docs/` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) (ksasao) |
 | `licenses/` 内の文書 | 各文書の権利者による。元の配布物からそのまま転載 |
 
 ## 再配布の条件
 
-`dist/koyori.rom` はモデルを含みます。ROMまたはモデルを再配布する場合 (製品への同梱、改変版の配布を含む) は、次の条件を満たす必要があります。
+`dist/koyori.rom` と `dist/koyori-scc.rom` はモデルを含みます。ROMまたはモデルを再配布する場合 (製品への同梱、改変版の配布を含む) は、次の条件を満たす必要があります。
 
 1. `LICENSE.md`、`NOTICE`、`licenses/` を添付すること
 2. 変更した箇所と内容を明示すること

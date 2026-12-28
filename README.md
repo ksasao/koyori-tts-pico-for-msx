@@ -7,6 +7,8 @@ MSX-BASICの拡張命令 `CALL SAY` により日本語音声を合成する、16
 > [!NOTE]
 > 本リポジトリは非公式の移植版であり、Koyori-TTSの作者による公認および保証はありません。
 
+コナミSCC音源を使い、BASICやゲームを動かしながら声を出せる[SCC版](#scc版とゲーム)も収録しています。
+
 ## 目次
 
 1. [仕様](#1-仕様)
@@ -42,6 +44,16 @@ MSX-BASICの拡張命令 `CALL SAY` により日本語音声を合成する、16
 3. `Thinking...` の表示中は合成処理を行っています。処理の完了後に音声が再生されます。例文1の処理時間は約21秒です。
 
 リンクから起動できない場合は、[koyori.rom](dist/koyori.rom) と [koyori.dsk](dist/koyori.dsk) をダウンロードし、[WebMSX](https://webmsx.org/) の画面へドラッグ&ドロップします。
+
+### SCC版とゲーム
+
+SCC版は、セリフを事前に計算してVRAMに保存し、割り込みで再生します。命令の一覧と方式は [SCC版とゲームの解説](docs/scc.md) に示します。
+
+- **[横スクロールアクション KOYORI RUNNER](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.rom&ROM_FORMAT=KonamiSCC&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-game.dsk)**: カーソルキーで移動、スペースキーでジャンプ、ESCキーで終了します。約10秒待つとお手本プレイが始まります。
+- **[BASICのデモ](https://webmsx.org/?ROM=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.rom&ROM_FORMAT=KonamiSCC&DISK=https://raw.githubusercontent.com/ksasao/koyori-tts-pico-for-msx/main/dist/koyori-scc.dsk)**: 最初に3つのセリフを計算します（約40秒）。
+
+> [!IMPORTANT]
+> ROMの形式は自動判別されません。手動で読み込む場合は、形式に `KonamiSCC` を指定します。WebMSXでは、ファイル名を `koyori-scc[KonamiSCC].rom` に変更しても指定できます。指定しないと声が出ません。
 
 ## 3. CALL SAY 命令
 
@@ -112,6 +124,8 @@ A$="ashita, a^me ga fu^ru no?":CALL SAY(A$)
 
 ```
 node tools/build.mjs                                # dist/ にROMとディスクイメージを生成
+node tools/build-scc.mjs                            # SCC版のROMとデモディスク
+node tools/build-game.mjs                           # ゲームのディスク
 node tools/simulate.mjs "konnichiwa" dist/out.wav   # シミュレータで合成し、WAVファイルに出力
 node tools/figures.mjs                              # 解説用の図を生成
 ```
@@ -122,10 +136,13 @@ node tools/figures.mjs                              # 解説用の図を生成
 | `src/parse.asm` | ローマ字、かなの解析 |
 | `src/net.asm` | ニューラルネットワーク推論 |
 | `src/voice.asm` | 波形合成 |
+| `src/spect.asm`、`src/lerp.asm`、`src/cossum.asm` | スペクトル計算と余弦変換（両方のROMで共用） |
 | `src/pcm.asm` | ADPCM符号化、PSG再生 |
 | `src/tables.asm` | モデルの重みと数表（`tools/gentab.mjs` により生成） |
 | `tools/z80asm.mjs`、`tools/z80sim.mjs` | Z80アセンブラ、シミュレータ |
-| `basic/` | デモプログラム |
+| `src/koyori-scc.asm`、`src/scc-make.asm`、`src/scc-play.asm` | SCC版の命令処理、波形の計算、割り込み再生 |
+| `src/game.asm` | ゲーム本体 |
+| `basic/`、`basic-scc/`、`basic-game/` | デモプログラム |
 
 ## 7. ライセンス
 
